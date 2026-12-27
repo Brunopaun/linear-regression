@@ -4,3 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+csv = "1.4.0"
+ndarray = { version = "0.17", features = ["serde"] }
+ndarray-stats = "0.7"
+serde = { version = "1.0.230", features = ["derive"] }
