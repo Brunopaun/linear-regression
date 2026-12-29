@@ -1,0 +1,103 @@
+name: CI/CD — Build Rust WASM & Deploy to DigitalOcean
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test Rust, Build WASM & Export Next.js
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain (with wasm32 target)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run Rust unit tests
+        run: cargo test
+
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@wasm-pack
+
+      - name: Build Rust WebAssembly package
+        run: |
+          wasm-pack build --target web --out-dir web/src/wasm
+          cp web/src/wasm/linear_regression_bg.wasm web/public/linear_regression_bg.wasm
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install web dependencies
+        working-directory: web
+        run: pnpm install --frozen-lockfile
+
+      - name: Type-check & lint web app
+        working-directory: web
+        run: |
+          pnpm exec tsc --noEmit
+          pnpm run lint
+
+      - name: Build static Next.js export
+        working-directory: web
+        run: pnpm run build
+
+      - name: Upload static site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-out
+          path: web/out
+          retention-days: 1
+
+  deploy:
+    name: Deploy to DigitalOcean Droplet
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download static site artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: web-out
+          path: web/out
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DROPLET_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${{ secrets.DROPLET_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Sync static files to DigitalOcean Droplet
+        env:
+          DROPLET_USER: ${{ secrets.DROPLET_USER }}
+          DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
+          DROPLET_PATH: ${{ secrets.DROPLET_PATH }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "${DROPLET_USER}@${DROPLET_HOST}" "mkdir -p '${DROPLET_PATH}'"
+          rsync -avz --delete \
+            -e "ssh -i ~/.ssh/deploy_key" \
+            web/out/ "${DROPLET_USER}@${DROPLET_HOST}:${DROPLET_PATH}/"

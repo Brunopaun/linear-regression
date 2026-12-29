@@ -1,56 +1,60 @@
 use super::Dataset;
 use ndarray::{Array1, Array2};
 use serde::Deserialize;
-use std::{error::Error, println};
+use std::error::Error;
 
 #[derive(Debug, Clone, Copy)]
-
-pub enum TaxiFeature {
-    TripMiles,
-    TripSeconds,
-    TipRate,
+pub enum PowerPlantFeature {
+    AmbientTemp,
+    ExhaustVacuum,
+    AmbientPressure,
+    RelativeHumidity,
 }
-
 
 #[derive(Debug, Deserialize)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-struct TaxiTrip {
-    trip_miles: f64,
-    trip_seconds: f64,
-    tip_rate: f64,
-    fare: f64,
+struct PowerPlantReading {
+    #[serde(rename = "AT")]
+    ambient_temp: f64,
+    #[serde(rename = "V")]
+    exhaust_vacuum: f64,
+    #[serde(rename = "AP")]
+    ambient_pressure: f64,
+    #[serde(rename = "RH")]
+    relative_humidity: f64,
+    #[serde(rename = "PE")]
+    energy_output: f64,
 }
 
-impl TaxiTrip {
-    fn get_feature(&self, feature: TaxiFeature) -> f64 {
+impl PowerPlantReading {
+    fn get_feature(&self, feature: PowerPlantFeature) -> f64 {
         match feature {
-            TaxiFeature::TipRate => self.tip_rate,
-            TaxiFeature::TripSeconds => self.trip_seconds,
-            TaxiFeature::TripMiles => self.trip_miles,
+            PowerPlantFeature::AmbientTemp => self.ambient_temp,
+            PowerPlantFeature::ExhaustVacuum => self.exhaust_vacuum,
+            PowerPlantFeature::AmbientPressure => self.ambient_pressure,
+            PowerPlantFeature::RelativeHumidity => self.relative_humidity,
         }
     }
 }
 
 pub fn load_from_reader<R: std::io::Read>(
     reader: R,
-    selected: &[TaxiFeature],
+    selected: &[PowerPlantFeature],
 ) -> Result<Dataset, Box<dyn Error>> {
     let mut rdr = csv::Reader::from_reader(reader);
     let mut flat_features = Vec::new();
     let mut targets = Vec::new();
 
     for result in rdr.deserialize() {
-        let trip: TaxiTrip = result?;
+        let reading: PowerPlantReading = result?;
         for &f in selected {
-          flat_features.push(trip.get_feature(f));
+            flat_features.push(reading.get_feature(f));
         }
-        targets.push(trip.fare);
+        targets.push(reading.energy_output);
     }
 
     let num_rows = targets.len();
     let features = Array2::from_shape_vec((num_rows, selected.len()), flat_features)?;
     let targets = Array1::from_vec(targets);
-    println!("{targets}");
-    Ok(Dataset::new(features,targets)?)
 
+    Ok(Dataset::new(features, targets)?)
 }

@@ -1,0 +1,16 @@
+# Option A (Recommended): Caddy — automatic HTTPS, gzip/zstd, and .wasm MIME type.
+# Replace `your-domain.com` with your domain (or `:80` if using only the Droplet IP).
+# Copy to /etc/caddy/Caddyfile on your DigitalOcean Droplet and run: sudo systemctl reload caddy
+
+your-domain.com {
+    root * /var/www/linear-regression
+    encode zstd gzip
+    file_server
+
+    @wasm path *.wasm
+    header @wasm Content-Type application/wasm
+    header @wasm Cache-Control "public, max-age=31536000, immutable"
+
+    @data path /data/*
+    header @data Cache-Control "public, max-age=86400"
+}

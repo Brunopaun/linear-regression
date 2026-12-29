@@ -1,2 +1,6 @@
 /target
 /data
+/pkg
+/web/node_modules
+/web/.next
+/web/out
