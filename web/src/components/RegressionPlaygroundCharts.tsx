@@ -3,10 +3,10 @@ import {
   Card,
   CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import CommonTooltip from "./common/CommonTooltip";
 import ScatterChart, { type ScatterPoint } from "./ScatterChart";
 import LossChart, { type LossPoint } from "./LossChart";
 
@@ -33,10 +33,13 @@ export default function RegressionPlaygroundCharts({
     <div className="grid gap-5 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle>Ambient Temp vs. Power Output</CardTitle>
-          <CardDescription>
-            Scatter plot &amp; fitted regression line (°C → MW)
-          </CardDescription>
+          <CardTitle className="flex items-center gap-1.5">
+            Ambient Temp vs. Power Output
+            <CommonTooltip
+              label="About scatter plot"
+              content="Each blue dot is a real power-plant turbine reading (°C vs MW). The orange line is the model's current linear fit (Power = Weight × Temp + Bias), and the green dot is your live test prediction."
+            />
+          </CardTitle>
           <CardAction>
             <Badge variant="secondary">{points.length} pts</Badge>
           </CardAction>
@@ -55,8 +58,13 @@ export default function RegressionPlaygroundCharts({
 
       <Card>
         <CardHeader>
-          <CardTitle>Loss Curve</CardTitle>
-          <CardDescription>MSE vs. iteration (optimum ≈ 29.43)</CardDescription>
+          <CardTitle className="flex items-center gap-1.5">
+            Loss Curve
+            <CommonTooltip
+              label="About loss curve"
+              content="Tracks Mean Squared Error (MSE) across iterations. A smooth downward curve means gradient descent is converging; spiking upward means the learning rate is too high."
+            />
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <LossChart history={lossHistory} diverged={diverged} />

@@ -17,16 +17,15 @@ export default function RegressionPlaygroundHeader({
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="space-y-1">
-        <Badge variant="secondary">Rust + WebAssembly</Badge>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          Interactive Gradient Descent Playground
+          Gradient Descent Playground
         </h1>
         <p className="text-sm text-muted-foreground">
-          Training live in your browser on{" "}
+          Training live on{" "}
           <span className="font-medium text-foreground">
             {datasetLen.toLocaleString()}
           </span>{" "}
-          Combined Cycle Power Plant sensor readings
+          readings
           {correlation !== null && (
             <>
               {" "}

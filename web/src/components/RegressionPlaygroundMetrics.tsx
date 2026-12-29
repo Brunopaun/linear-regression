@@ -4,6 +4,7 @@ export interface MetricItem {
   label: string;
   value: string | number;
   danger?: boolean;
+  tooltip?: string;
 }
 
 export interface RegressionPlaygroundMetricsInterface {
@@ -21,6 +22,7 @@ export default function RegressionPlaygroundMetrics({
           title={m.label}
           value={m.value}
           danger={m.danger}
+          tooltip={m.tooltip}
         />
       ))}
     </div>
