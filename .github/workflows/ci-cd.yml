@@ -57,6 +57,7 @@ jobs:
       - name: Type-check & lint web app
         working-directory: web
         run: |
+          pnpm exec next typegen
           pnpm exec tsc --noEmit
           pnpm run lint
 
